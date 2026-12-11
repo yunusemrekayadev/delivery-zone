@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../domain/fleet.dart';
 import 'fleet_map.dart';
 import 'providers.dart';
@@ -36,14 +37,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
             Flexible(child: _LinkStatus(state)),
           ],
         ),
-        if (state.issue case final issue?)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              l.message(issue),
-              style: TextStyle(color: colors.error),
-            ),
-          ),
+        if (state.issue case final issue?) IssueNotice(l.message(issue)),
         if (snapshot == null) ...[
           const SizedBox(height: 16),
           if (state.busy || !state.started)
@@ -54,59 +48,101 @@ class _DashboardState extends ConsumerState<Dashboard> {
               child: Text(state.connected ? l.noFleet : l.connectHint),
             ),
         ] else ...[
-          const SizedBox(height: 8),
-          Text('${l.snapshot} · ${localTime(context, snapshot.fetchedAt)}'),
-          const SizedBox(height: 14),
-          if (state.demo)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                key: const ValueKey('advance'),
-                icon: const Icon(Icons.play_arrow_outlined),
-                label: Text(l.advance),
-                onPressed: state.busy || !state.online
-                    ? null
-                    : () => ref.read(fleetProvider.notifier).replay(),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                Icons.schedule_rounded,
+                size: 16,
+                color: colors.onSurfaceVariant,
               ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${l.snapshot} · ${localTime(context, snapshot.fetchedAt)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (state.demo) ...[
+            FilledButton.icon(
+              key: const ValueKey('advance'),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.fleet.accent,
+                foregroundColor: context.fleet.onAccent,
+              ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(l.advance),
+              onPressed: state.busy || !state.online
+                  ? null
+                  : () => ref.read(fleetProvider.notifier).replay(),
             ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 14),
+          ],
           FleetMap(
             snapshot: snapshot,
             selectedVehicle: vehicle?.id,
             selectedZone: _zone,
           ),
-          const SizedBox(height: 6),
-          Text(l.zoomHint, style: theme.textTheme.labelSmall),
-          const SizedBox(height: 14),
-          if (snapshot.zones.isNotEmpty) ...[
-            Text(l.zones, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final (index, zone) in snapshot.zones.indexed)
-                  FilterChip(
-                    key: ValueKey('zone-${zone.id}'),
-                    label: Text(zone.label),
-                    selected: _zone == zone.id,
-                    avatar: Icon(
-                      Icons.square_rounded,
-                      color: zoneColor(colors, index),
-                      size: 15,
-                    ),
-                    onSelected: (selected) =>
-                        setState(() => _zone = selected ? zone.id : null),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.pinch_outlined,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  l.zoomHint,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (snapshot.zones.isNotEmpty)
+            SectionCard(
+              icon: Icons.layers_outlined,
+              title: l.zones,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (index, zone) in snapshot.zones.indexed)
+                      FilterChip(
+                        key: ValueKey('zone-${zone.id}'),
+                        label: Text(zone.label),
+                        selected: _zone == zone.id,
+                        avatar: Icon(
+                          Icons.square_rounded,
+                          color: zoneColor(colors, index),
+                          size: 15,
+                        ),
+                        onSelected: (selected) =>
+                            setState(() => _zone = selected ? zone.id : null),
+                      ),
+                  ],
+                ),
               ],
             ),
-            const SizedBox(height: 14),
-          ],
           if (vehicle != null) ...[
             DropdownButtonFormField<String>(
               key: ValueKey('vehicle-${vehicle.id}'),
               initialValue: vehicle.id,
-              decoration: InputDecoration(labelText: l.vehicle),
+              borderRadius: BorderRadius.circular(16),
+              decoration: InputDecoration(
+                labelText: l.vehicle,
+                prefixIcon: const Icon(Icons.local_shipping_outlined),
+              ),
               items: [
                 for (final row in snapshot.vehicles)
                   DropdownMenuItem(value: row.id, child: Text(row.label)),
@@ -114,7 +150,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
               onChanged: (value) =>
                   ref.read(vehicleFilterProvider.notifier).select(value),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             _VehicleDetail(
               vehicle: vehicle,
               snapshot: snapshot,
@@ -134,26 +170,41 @@ class _LinkStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labelsFor = labels(context);
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final palette = context.fleet;
     final cached = state.cacheOnly;
     final connected =
         state.connected &&
         state.online &&
         !cached &&
         state.issue != FleetIssue.unavailable;
+    final color = cached
+        ? palette.warning
+        : connected
+        ? palette.live
+        : theme.colorScheme.onSurfaceVariant;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: connected
-            ? colors.primaryContainer
-            : colors.surfaceContainerHighest,
+        color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(30),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(connected ? Icons.sensors : Icons.cloud_off_outlined, size: 16),
-          const SizedBox(width: 5),
+          if (connected)
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            )
+          else
+            Icon(
+              cached ? Icons.inventory_2_outlined : Icons.cloud_off_outlined,
+              size: 15,
+              color: color,
+            ),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               cached
@@ -164,7 +215,10 @@ class _LinkStatus extends StatelessWidget {
                         : labelsFor.live
                   : labelsFor.offline,
               key: const ValueKey('fleet-link'),
-              style: Theme.of(context).textTheme.labelMedium,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -187,45 +241,105 @@ class _VehicleDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = labels(context);
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final palette = context.fleet;
     final fix = vehicle.fix;
+    Widget row(IconData icon, Widget child) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: colors.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(child: child),
+        ],
+      ),
+    );
     return Card(
-      color: theme.colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(vehicle.label, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 6),
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: palette.hero,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.local_shipping_rounded,
+                    color: palette.accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(vehicle.label, style: theme.textTheme.titleLarge),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             if (fix == null)
-              Text(l.noFix)
+              row(Icons.gps_off_rounded, Text(l.noFix))
             else ...[
-              Text(
-                '${l.lastFix} · ${localTime(context, fix.at)}',
-                key: const ValueKey('last-fix'),
+              row(
+                Icons.schedule_rounded,
+                Text(
+                  '${l.lastFix} · ${localTime(context, fix.at)}',
+                  key: const ValueKey('last-fix'),
+                ),
               ),
               if (!demo &&
                   DateTime.now().difference(fix.at) >
                       const Duration(minutes: 2))
-                Text(l.stale, style: TextStyle(color: theme.colorScheme.error)),
-              Text(
-                '${fix.point.latitude.toStringAsFixed(6)}, ${fix.point.longitude.toStringAsFixed(6)}',
+                row(
+                  Icons.warning_amber_rounded,
+                  Text(l.stale, style: TextStyle(color: colors.error)),
+                ),
+              row(
+                Icons.my_location_rounded,
+                Text(
+                  '${fix.point.latitude.toStringAsFixed(6)}, ${fix.point.longitude.toStringAsFixed(6)}',
+                ),
               ),
-              Text('${l.source} · ${l.fixSource(vehicle.source)}'),
-              const SizedBox(height: 10),
+              row(
+                Icons.satellite_alt_outlined,
+                Text('${l.source} · ${l.fixSource(vehicle.source)}'),
+              ),
+              const SizedBox(height: 12),
               if (fix.zoneIds.isEmpty)
-                Text(l.outside, key: const ValueKey('outside'))
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    l.outside,
+                    key: const ValueKey('outside'),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                )
               else
                 Wrap(
                   spacing: 6,
-                  runSpacing: 5,
+                  runSpacing: 6,
                   children: [
                     for (final id in fix.zoneIds)
                       Chip(
                         key: ValueKey('in-zone-$id'),
-                        avatar: const Icon(
-                          Icons.location_on_outlined,
+                        avatar: Icon(
+                          Icons.location_on_rounded,
                           size: 17,
+                          color: zoneColor(
+                            colors,
+                            snapshot.zones.indexWhere((zone) => zone.id == id),
+                          ),
                         ),
                         label: Text(snapshot.zone(id)?.label ?? id),
                       ),
@@ -276,14 +390,36 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       children: [
         Text(l.events, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 8),
-        if (state.cacheOnly) Text(l.cache),
+        if (state.cacheOnly)
+          Row(
+            children: [
+              Icon(
+                Icons.inventory_2_outlined,
+                size: 16,
+                color: context.fleet.warning,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  l.cache,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: context.fleet.warning,
+                  ),
+                ),
+              ),
+            ],
+          ),
         if (snapshot != null && snapshot.vehicles.isNotEmpty) ...[
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             key: const ValueKey('events-vehicle'),
             initialValue: _vehicle ?? '',
             isExpanded: true,
-            decoration: InputDecoration(labelText: l.vehicle),
+            borderRadius: BorderRadius.circular(16),
+            decoration: InputDecoration(
+              labelText: l.vehicle,
+              prefixIcon: const Icon(Icons.local_shipping_outlined),
+            ),
             items: [
               DropdownMenuItem(value: '', child: Text(l.allVehicles)),
               for (final van in snapshot.vehicles)
@@ -301,6 +437,12 @@ class _EventsPageState extends ConsumerState<EventsPage> {
             for (final entry in choices.entries)
               ChoiceChip(
                 key: ValueKey('events-${entry.key.name}'),
+                showCheckmark: false,
+                avatar: Icon(switch (entry.key) {
+                  _EventFilter.all => Icons.swap_horiz_rounded,
+                  _EventFilter.enter => Icons.login_rounded,
+                  _EventFilter.exit => Icons.logout_rounded,
+                }, size: 18),
                 selected: entry.key == _filter,
                 label: Text(entry.value),
                 onSelected: (_) => setState(() => _filter = entry.key),
@@ -308,24 +450,58 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           ],
         ),
         const SizedBox(height: 14),
-        if (matches.isEmpty) Text(l.noEvents),
+        if (matches.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.route_outlined,
+                    size: 30,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l.noEvents,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
         for (final event in matches)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Card(
               key: ValueKey(
                 'event-${event.direction.name}-${event.zoneId}-${event.id}',
               ),
-              color: theme.colorScheme.surfaceContainerLow,
+              margin: EdgeInsets.zero,
               child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: event.direction == CrossingDirection.enter
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.tertiaryContainer,
+                contentPadding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color:
+                        (event.direction == CrossingDirection.enter
+                                ? context.fleet.enter
+                                : context.fleet.exit)
+                            .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   child: Icon(
                     event.direction == CrossingDirection.enter
-                        ? Icons.login
-                        : Icons.logout,
+                        ? Icons.login_rounded
+                        : Icons.logout_rounded,
+                    color: event.direction == CrossingDirection.enter
+                        ? context.fleet.enter
+                        : context.fleet.exit,
                   ),
                 ),
                 title: Text(

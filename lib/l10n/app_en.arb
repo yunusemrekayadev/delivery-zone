@@ -50,5 +50,7 @@
   "redis": "Redis cache",
   "postgres": "PostgreSQL",
   "demoFix": "Demo GPS replay",
-  "source": "Source"
+  "source": "Source",
+  "preferences": "Preferences",
+  "connection": "Connection"
 }

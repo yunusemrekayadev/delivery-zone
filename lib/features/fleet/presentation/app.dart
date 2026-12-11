@@ -3,31 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/preferences.dart';
+import '../../../core/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import 'dashboard.dart';
 import 'providers.dart';
 import 'settings.dart';
 import 'strings.dart';
-
-ThemeData _theme(Brightness brightness) {
-  final colors = ColorScheme.fromSeed(
-    seedColor: const Color(0xff194e57),
-    brightness: brightness,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: colors,
-    appBarTheme: AppBarTheme(
-      backgroundColor: colors.surface,
-      scrolledUnderElevation: 0,
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
-    ),
-    navigationBarTheme: const NavigationBarThemeData(height: 66),
-    cardTheme: const CardThemeData(elevation: 0, margin: EdgeInsets.zero),
-  );
-}
 
 class DeliveryApp extends ConsumerStatefulWidget {
   const DeliveryApp({this.ready = true, super.key});
@@ -75,8 +56,8 @@ class _DeliveryAppState extends ConsumerState<DeliveryApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         locale: locale,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
+        theme: buildFleetTheme(Brightness.light),
+        darkTheme: buildFleetTheme(Brightness.dark),
         themeMode: preferences.theme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -90,8 +71,8 @@ class _DeliveryAppState extends ConsumerState<DeliveryApp> {
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
       locale: locale,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: buildFleetTheme(Brightness.light),
+      darkTheme: buildFleetTheme(Brightness.dark),
       themeMode: preferences.theme,
       onGenerateTitle: (context) => labels(context).app,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -116,12 +97,19 @@ class _Shell extends ConsumerWidget {
       Icons.swap_horiz_outlined,
       Icons.settings_outlined,
     ];
+    const selectedIcons = [Icons.map, Icons.swap_horiz_rounded, Icons.settings];
     final index = paths.indexOf(path);
     final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       appBar: AppBar(
-        leading: const Icon(Icons.local_shipping_outlined),
-        title: Text(l.app),
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            const FleetMark(),
+            const SizedBox(width: 10),
+            Flexible(child: Text(l.app, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
         actions: [
           IconButton(
             key: const ValueKey('refresh'),
@@ -129,8 +117,9 @@ class _Shell extends ConsumerWidget {
             onPressed: fleet.busy || !fleet.connected || !fleet.online
                 ? null
                 : () => ref.read(fleetProvider.notifier).refresh(),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: wide
@@ -144,6 +133,7 @@ class _Shell extends ConsumerWidget {
                     for (var i = 0; i < paths.length; i++)
                       NavigationRailDestination(
                         icon: Icon(icons[i]),
+                        selectedIcon: Icon(selectedIcons[i]),
                         label: Text(titles[i]),
                       ),
                   ],
@@ -163,6 +153,7 @@ class _Shell extends ConsumerWidget {
                   NavigationDestination(
                     key: ValueKey('nav-${paths[i]}'),
                     icon: Icon(icons[i]),
+                    selectedIcon: Icon(selectedIcons[i]),
                     label: titles[i],
                   ),
               ],

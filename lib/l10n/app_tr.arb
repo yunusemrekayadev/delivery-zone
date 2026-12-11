@@ -50,5 +50,7 @@
   "redis": "Redis önbelleği",
   "postgres": "PostgreSQL",
   "demoFix": "Demo GPS rotası",
-  "source": "Kaynak"
+  "source": "Kaynak",
+  "preferences": "Tercihler",
+  "connection": "Bağlantı"
 }

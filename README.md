@@ -4,9 +4,35 @@ A fleet dashboard for dispatch teams that need to see when a vehicle enters or l
 
 [![Delivery Zone CI](https://github.com/yunusemrekayadev/delivery-zone/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yunusemrekayadev/delivery-zone/actions/workflows/ci.yml)
 
-| Fleet map | Crossing history |
-| --- | --- |
-| ![Vehicle trail and overlapping delivery zones](docs/screenshots/map.png) | ![Enter and exit events filtered by vehicle or direction](docs/screenshots/events.png) |
+## Screenshots
+
+### Light theme
+
+| Fleet map | Vehicle details | Crossings |
+| --- | --- | --- |
+| <img src="docs/screenshots/map.png" width="200" alt="Fleet map with the live status pill, the yellow advance button, and the schematic map with overlapping zones"> | <img src="docs/screenshots/vehicle.png" width="200" alt="Zone chips, vehicle picker, and the selected vehicle card with last fix and source"> | <img src="docs/screenshots/events.png" width="200" alt="Enter and exit crossings with colored direction tiles and filter chips"> |
+
+| Settings |
+| --- |
+| <img src="docs/screenshots/settings.png" width="200" alt="Settings with preference and demo connection cards"> |
+
+### Dark theme
+
+| Fleet map | Vehicle details | Crossings |
+| --- | --- | --- |
+| <img src="docs/screenshots/map-dark.png" width="200" alt="Fleet map with the live status pill, the yellow advance button, and the schematic map with overlapping zones in the dark theme"> | <img src="docs/screenshots/vehicle-dark.png" width="200" alt="Zone chips, vehicle picker, and the selected vehicle card with last fix and source in the dark theme"> | <img src="docs/screenshots/events-dark.png" width="200" alt="Enter and exit crossings with colored direction tiles and filter chips in the dark theme"> |
+
+| Settings |
+| --- |
+| <img src="docs/screenshots/settings-dark.png" width="200" alt="Settings with preference and demo connection cards in the dark theme"> |
+
+### Turkish
+
+| Filo haritası | Bölge geçişleri | Araç (koyu) | Ayarlar (koyu) |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/map-tr.png" width="200" alt="Turkish fleet map"> | <img src="docs/screenshots/events-tr.png" width="200" alt="Turkish crossings"> | <img src="docs/screenshots/vehicle-tr-dark.png" width="200" alt="Turkish vehicle details in the dark theme"> | <img src="docs/screenshots/settings-tr-dark.png" width="200" alt="Turkish settings in the dark theme"> |
+
+Every screen is also captured as `*-tr.png` and `*-tr-dark.png` in [`docs/screenshots`](docs/screenshots).
 
 ## Features
 
@@ -15,6 +41,15 @@ A fleet dashboard for dispatch teams that need to see when a vehicle enters or l
 - Replay a fictional route through two overlapping zones from the demo.
 - Reopen the last encrypted fleet snapshot while offline.
 - Use the interface in English or Turkish with light, dark, or system appearance.
+
+## Design and theming
+
+The interface uses Material 3 with an electric route-blue palette and a signal yellow accent for the replay action. All tokens live in [`lib/core/theme.dart`](lib/core/theme.dart).
+
+- `buildFleetTheme(Brightness)` derives the color scheme from a blue seed (`#2F4BB0`) with tuned cool surfaces and styles cards, chips, filled inputs, buttons, switches, the navigation bar and rail, dialogs, and snack bars in one place.
+- The `FleetPalette` theme extension holds the hero gradient, the yellow accent, the live and cached status colors, enter and exit colors, and three distinct zone colors that the map, the zone chips, and the vehicle card share. Each token has a light and a dark value, and widgets read them through `context.fleet`.
+- The schematic map draws its labels with the theme font, the link status pill shows a live dot when the gateway is reachable, and crossings use green and coral direction tiles.
+- The app follows the system light or dark mode by default, and Settings can force either one. Every screen is designed for both English and Turkish.
 
 ## Technology and decisions
 

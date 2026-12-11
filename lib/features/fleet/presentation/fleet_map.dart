@@ -2,14 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
 import '../domain/fleet.dart';
 import 'strings.dart';
 
-Color zoneColor(ColorScheme colors, int index) => switch (index % 3) {
-  0 => colors.primary,
-  1 => colors.tertiary,
-  _ => colors.secondary,
-};
+Color zoneColor(ColorScheme colors, int index) =>
+    (colors.brightness == Brightness.light
+            ? FleetPalette.light
+            : FleetPalette.dark)
+        .zone(index);
 
 class FleetMap extends StatelessWidget {
   const FleetMap({
@@ -32,7 +33,7 @@ class FleetMap extends StatelessWidget {
       label: l.mapSemantics,
       image: true,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(24),
         child: SizedBox(
           height: wide ? 400 : 312,
           child: Stack(
@@ -49,6 +50,7 @@ class FleetMap extends StatelessWidget {
                     selectedZone,
                     colors,
                     l.north,
+                    theme.textTheme.bodyMedium?.fontFamily,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -59,17 +61,25 @@ class FleetMap extends StatelessWidget {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colors.surface.withValues(alpha: .90),
-                      borderRadius: BorderRadius.circular(8),
+                      color: colors.surface.withValues(alpha: .92),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: 10,
                         vertical: 5,
                       ),
-                      child: Text(
-                        l.schemaMap,
-                        style: theme.textTheme.labelSmall,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.map_outlined,
+                            size: 14,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(l.schemaMap, style: theme.textTheme.labelMedium),
+                        ],
                       ),
                     ),
                   ),
@@ -125,11 +135,13 @@ class _MapPainter extends CustomPainter {
     this.selectedZone,
     this.colors,
     this.north,
+    this.fontFamily,
   );
   final FleetSnapshot snapshot;
   final String? selectedVehicle;
   final String? selectedZone;
   final ColorScheme colors;
+  final String? fontFamily;
   final String north;
 
   void _text(
@@ -145,6 +157,7 @@ class _MapPainter extends CustomPainter {
         text: value,
         style: TextStyle(
           color: color,
+          fontFamily: fontFamily,
           fontSize: size,
           fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
         ),
